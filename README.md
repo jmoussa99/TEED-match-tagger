@@ -97,6 +97,7 @@ The windows, padding, displacement-head aggregation, and soft-NMS reproduce T-DE
 | [`scripts/setup_tdeed.sh`](scripts/setup_tdeed.sh) | One-step setup |
 | [`scripts/launch_colab.py`](scripts/launch_colab.py), [`notebooks/tdeed_app_colab.ipynb`](notebooks/tdeed_app_colab.ipynb) | Run the UI on Google Colab with a public link |
 | [`scripts/evaluate_gar.py`](scripts/evaluate_gar.py), [`scripts/evaluate_gar_context.py`](scripts/evaluate_gar_context.py), [`scripts/dump_gar_scores.py`](scripts/dump_gar_scores.py), `notebooks/tdeed_gar_*.ipynb` | Evaluation on labeled SoccerNet-GAR clips (Colab) |
+| [`scripts/make_demo_videos.py`](scripts/make_demo_videos.py), [`notebooks/make_demo_videos.ipynb`](notebooks/make_demo_videos.ipynb) | Build short test videos around chosen GAR actions (e.g. goals) with an answer key (gated footage: keep private) |
 | [`reports/`](reports/) | Evaluation results and error analysis |
 | `private/`, `outputs/` | T-DEED clone and results (Git-ignored) |
 
