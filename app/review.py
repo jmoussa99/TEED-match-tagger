@@ -94,6 +94,7 @@ def export(df: pd.DataFrame, video: str | Path, out_dir: Path) -> tuple[Path, Pa
             "confidence": None if pd.isna(rec["confidence"]) else float(rec["confidence"]),
             "status": status,
             "final_label": "" if status == REJECTED else rec["final label"],
+            "gar_suggestion": rec.get("GAR suggestion") or "",
         })
     csv_path = out_dir / f"{video.stem}_reviewed.csv"
     pd.DataFrame(rows).to_csv(csv_path, index=False)

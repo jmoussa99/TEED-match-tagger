@@ -14,6 +14,7 @@ import gradio as gr
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import relabel  # noqa: E402
 import reliability as rel  # noqa: E402
 import review as rv  # noqa: E402
 import tdeed_runner as tr  # noqa: E402
@@ -23,7 +24,7 @@ REVIEW_DIR = tr.REPO_ROOT / "outputs" / "events"
 SERIES_COLOR = "#2a78d6"  # single series; class identity is carried by the axis, not color
 FULL_VIDEO_HEIGHT = 480   # the full-match player streams a light copy, not the original file
 
-TABLE_COLUMNS = ["time", "label", "confidence", "reliability", "review", "final label", "seconds"]
+TABLE_COLUMNS = ["time", "label", "confidence", "reliability", "GAR suggestion", "review", "final label", "seconds"]
 
 # Browser-side helpers for the full-match player (elem_id="full-video").
 JS_SEEK = """(t) => { const v = document.querySelector('#full-video video');
@@ -51,8 +52,10 @@ def _views(scores, video: str, threshold: float, classes: list[str], store: dict
     events = tr.extract_events(scores, threshold, classes)
     df = pd.DataFrame(events, columns=["time", "seconds", "position_ms", "label", "confidence"])
     df["reliability"] = df["label"].map(rel.level)
+    df["GAR suggestion"] = _suggestions(scores, df)
     json_path, csv_path = tr.save_events(events, video, threshold)
     table = rv.apply(df, store or rv.new_store(), tr._fmt)
+    table["GAR suggestion"] = table["GAR suggestion"].fillna("")
 
     counts = pd.DataFrame({
         "label": classes,
@@ -80,8 +83,22 @@ def _views(scores, video: str, threshold: float, classes: list[str], store: dict
         names = ", ".join(sorted(shaky["label"].unique()))
         summary += (f"\n\n⚠️ {len(shaky)} of these events are from classes with **low or untested reliability** "
                     f"({names}). Check them in the preview before relying on them.")
+    n_sug = int((df["GAR suggestion"] != "").sum())
+    if n_sug:
+        summary += (f"\n\n💡 **GAR suggestion** offers a second opinion on {n_sug} events, from a small model "
+                    "trained on SoccerNet-GAR labels (e.g. a SHOT that looks like a GOAL). It is pre-filled under "
+                    "*Relabel as* when you click the event.")
     summary += "\n\n" + rv.progress_text(table)
     return table[TABLE_COLUMNS], bar, timeline, summary, str(json_path), str(csv_path)
+
+
+def _suggestions(scores, df: pd.DataFrame) -> list[str]:
+    """Second-opinion label from app/relabel.py, e.g. "GOAL 64%"; blank if it agrees or no model."""
+    sug = relabel.suggest(scores, df["seconds"].tolist(), tr.SAMPLED_FPS)
+    if not sug:
+        return [""] * len(df)
+    return ["" if lab == model_lab or p < relabel.MIN_PROB else f"{lab} {p:.0%}"
+            for (lab, p), model_lab in zip(sug, df["label"])]
 
 
 def tag_match(upload, local_path, threshold, classes, progress=gr.Progress()):
@@ -133,7 +150,11 @@ def select_event(evt: gr.SelectData):
            "final": row["final label"] or row["label"]}
     who = "added by you" if row["label"] == rv.NO_MODEL_LABEL else f"model says **{row['label']}**"
     note = f"**{row['time']}** · {who}" + (f" · {row['review']}" if row["review"] else "")
-    default = sel["final"] if sel["final"] in tr.CLASSES else None
+    suggestion = (row.get("GAR suggestion") or "").rsplit(" ", 1)[0]
+    if suggestion and not row["review"]:
+        note += f" · second opinion: **{suggestion}** (pre-filled under *Relabel as*)"
+    default = suggestion if suggestion and not row["review"] else sel["final"]
+    default = default if default in tr.CLASSES else None
     return sel, note, gr.update(value=default), sel["seconds"]
 
 

@@ -1,0 +1,33 @@
+{
+  "clips": 436,
+  "matches": 9,
+  "evaluation": "leave-one-match-out, nested choice of C",
+  "C_per_fold": [
+    1.0,
+    3.0,
+    3.0,
+    3.0,
+    3.0,
+    1.0,
+    3.0,
+    1.0,
+    3.0
+  ],
+  "C_final": 3.0,
+  "balanced_accuracy": {
+    "T-DEED top class (v1)": 0.376,
+    "per-class thresholds": 0.4425,
+    "re-labeler (logistic regression)": 0.597
+  },
+  "gain_vs_v1_95ci": [
+    0.174,
+    0.268
+  ],
+  "matches_improved": 9,
+  "event_check_at_min_prob": {
+    "min_probability": 0.6,
+    "events": 33,
+    "suggestion_right": 0.697,
+    "tdeed_right": 0.182
+  }
+}
