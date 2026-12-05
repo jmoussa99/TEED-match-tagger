@@ -40,6 +40,16 @@ We then ran the app on a real 23-second stretch of England vs Wales (`gar_goal_d
 
 The learned model saw only 4.8 s clips padded with blank frames, and T-DEED's scores in continuous footage look different, so its decision boundaries no longer fit. The rule depends on one score that means the same thing in both settings (T-DEED's own belief that a goal happened), and it gave the one right suggestion with no wrong ones.
 
+### All three goal demos with the goal rule (Colab T4, threshold 0.2)
+
+| Video | GAR goal | GOAL suggestion | Other suggestions |
+|---|---|---|---|
+| `gar_goal_demo_1` (Korea vs Ghana, 8 s) | 5.21 s | SHOT at 3.76 s, GOAL score 0.09: same goalmouth scramble, 1.5 s before the ball goes in | none |
+| `gar_goal_demo_2` (Wales vs England, 23 s) | 20.29 s | SHOT at 19.92 s, GOAL score 0.16 | none |
+| `gar_goal_demo_3` (Iran vs USA, 16 s) | 12.15 s | SHOT at 12.00 s, GOAL score 0.05 | none |
+
+Three goals, three suggestions, no false ones, across 47 s of footage and 34 detected events.
+
 ## What this means
 
 - The app shows only the goal rule, as a **GAR suggestion** column; clicking the event pre-fills GOAL under *Relabel as*. T-DEED's label is never changed.
