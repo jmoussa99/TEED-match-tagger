@@ -25,9 +25,9 @@ Measured on 436 labeled SoccerNet-GAR clips (World Cup 2022 broadcasts):
 - **Reliable:** PASS, OUT, SHOT (recall 0.74–0.86); THROW IN and HEADER are medium (0.50–0.60).
 - **Not reliable:** tackles are not detected at all. Goals are reported as SHOT and free kicks as PASS, because the two datasets label those moments differently ([error analysis](reports/gar_error_analysis/README.md)).
 
-## GAR suggestions (second opinion)
+## GAR suggestion: goals
 
-A small logistic regression on T-DEED's own class scores ([`app/relabel.py`](app/relabel.py)) maps them to SoccerNet-GAR's labels. Held out one match at a time, it raises balanced accuracy on the 436 GAR clips from 37.6% to 59.7%, and it recovers goals (0 → 0.74 recall), free kicks (0 → 0.70) and tackles (0 → 0.52). The UI keeps T-DEED's label and shows the re-labeler in a **GAR suggestion** column when the two disagree and the re-labeler is at least 60% sure; in that case the suggestion was right 70% of the time and T-DEED 18%. Details and limits: [reports/gar_relabel_v1](reports/gar_relabel_v1/README.md). Retrain with [`scripts/train_gar_relabeler.py`](scripts/train_gar_relabeler.py).
+T-DEED labels a scoring shot SHOT; SoccerNet-GAR labels it GOAL. When T-DEED reports a SHOT and its own GOAL score reaches 0.03 nearby, the UI suggests **GOAL** in a *GAR suggestion* column ([`app/relabel.py`](app/relabel.py)). On the 436 GAR clips this finds 9 of 23 goals, with 2 wrong suggestions. A learned re-labeler over all scores looked better on those clips but failed on continuous match footage, so it is not used ([reports/gar_relabel_v1](reports/gar_relabel_v1/README.md)).
 
 ## Requirements
 
@@ -68,7 +68,7 @@ When tagging finishes, you can:
 - Filter events by confidence or class without re-running the model.
 - Click an event row to play a short preview around it (4, 6 or 8 s, optional ½× slow motion). The tagged moment flashes with a red frame and *EVENT*, and the label and time stay in the corner, so you can tell which action in a busy clip the model means.
 - Download the events as JSON or CSV.
-- See a **GAR suggestion** where a second model disagrees with T-DEED (for example GOAL for a SHOT). Clicking the event pre-fills it under *Relabel as*.
+- See a **GAR suggestion** of GOAL on shots that T-DEED itself thinks may have scored. Clicking the event pre-fills GOAL under *Relabel as*.
 - **Review the tags** (*Review events*): click an event, then mark it **✓ Correct**, **✎ Change to this class**, or **✗ Not an event**. Add events the model missed with **+ Add missed event**, using the full video's current time. **Export reviewed events** writes `outputs/events/<video>_reviewed.{csv,json}` with each event's status and final class. Decisions survive threshold and class changes.
 - **Watch the whole match** (*Full video*): **Load full video** makes a 480p copy (a few minutes for a full match, then cached). Clicking an event jumps the player to 2 s before it.
 
@@ -99,12 +99,12 @@ The windows, padding, displacement-head aggregation, and soft-NMS reproduce T-DE
 | [`app/patches/tdeed_mps.patch`](app/patches/tdeed_mps.patch) | Makes T-DEED device-agnostic (MPS or CPU) |
 | [`app/reliability.py`](app/reliability.py) | Per-class reliability shown in the UI |
 | [`app/review.py`](app/review.py) | Review decisions (confirm, relabel, reject, add) and export |
-| [`app/relabel.py`](app/relabel.py), `app/models/gar_relabeler.json` | GAR suggestions from T-DEED's scores |
+| [`app/relabel.py`](app/relabel.py) | GAR suggestion (goal rule) |
 | [`scripts/setup_tdeed.sh`](scripts/setup_tdeed.sh) | One-step setup |
 | [`scripts/launch_colab.py`](scripts/launch_colab.py), [`notebooks/tdeed_app_colab.ipynb`](notebooks/tdeed_app_colab.ipynb) | Run the UI on Google Colab with a public link |
 | [`scripts/evaluate_gar.py`](scripts/evaluate_gar.py), [`scripts/evaluate_gar_context.py`](scripts/evaluate_gar_context.py), [`scripts/dump_gar_scores.py`](scripts/dump_gar_scores.py), `notebooks/tdeed_gar_*.ipynb` | Evaluation on labeled SoccerNet-GAR clips (Colab) |
 | [`scripts/make_demo_videos.py`](scripts/make_demo_videos.py), [`notebooks/make_demo_videos.ipynb`](notebooks/make_demo_videos.ipynb) | Build short test videos around chosen GAR actions (e.g. goals) with an answer key (gated footage: keep private) |
-| [`scripts/train_gar_relabeler.py`](scripts/train_gar_relabeler.py) | Train and evaluate the GAR re-labeler from saved scores (CPU, about a minute) |
+| [`scripts/evaluate_gar_relabel.py`](scripts/evaluate_gar_relabel.py) | Compare the goal rule, thresholds and a learned re-labeler from saved scores (CPU) |
 | [`reports/`](reports/) | Evaluation results and error analysis |
 | `private/`, `outputs/` | T-DEED clone and results (Git-ignored) |
 

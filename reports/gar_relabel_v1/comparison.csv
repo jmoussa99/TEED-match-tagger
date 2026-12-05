@@ -1,4 +1,5 @@
 method,balanced_accuracy,accuracy,PASS,HEADER,HIGH PASS,OUT,CROSS,THROW IN,SHOT,PLAYER SUCCESSFUL TACKLE,FREE KICK,GOAL
 T-DEED top class (v1),0.376,0.4312,0.86,0.5,0.0,0.76,0.3,0.6,0.74,0.0,0.0,0.0
 per-class thresholds,0.4425,0.4725,0.7,0.56,0.0,0.54,0.58,0.78,0.66,0.04,0.0,0.565
-re-labeler (logistic regression),0.597,0.6193,0.52,0.4,0.231,0.82,0.68,0.74,0.62,0.52,0.7,0.739
+"goal rule (app, GOAL score >= 0.03)",0.4131,0.4495,0.86,0.5,0.0,0.76,0.3,0.6,0.72,0.0,0.0,0.391
+learned re-labeler (not used),0.597,0.6193,0.52,0.4,0.231,0.82,0.68,0.74,0.62,0.52,0.7,0.739

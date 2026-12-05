@@ -1,70 +1,52 @@
-# GAR re-labeler: better labels from T-DEED's own scores
+# From T-DEED labels to GAR labels: a goal rule, and a learned model that did not transfer
 
-Follow-up to [gar_eval_v1](../gar_eval_v1/README.md) and the [error analysis](../gar_error_analysis/README.md). The error analysis found that many of T-DEED's mistakes on SoccerNet-GAR are naming differences (a scoring shot is SHOT in T-DEED and GOAL in GAR), and that even for tackles, which T-DEED never reports, its scores still move a little. This experiment checks whether a small model on top of T-DEED's scores can turn those signals into GAR labels, without retraining T-DEED and without a GPU.
+Follow-up to [gar_eval_v1](../gar_eval_v1/README.md) and the [error analysis](../gar_error_analysis/README.md). The error analysis found that part of T-DEED's error on SoccerNet-GAR is naming. GAR labels a scoring shot GOAL, while T-DEED labels it SHOT and gives its own GOAL class only a small score. A plain rename cannot fix this, because T-DEED's SHOT covers both scoring and non-scoring shots. So the question is whether T-DEED's *other* scores can tell them apart.
 
-## Method
+All numbers are leave-one-match-out on the same 436 clips from 9 World Cup 2022 matches. Reproduce with `python scripts/evaluate_gar_relabel.py --dump <gar_dump> --annotations ../sn-gar-2027/data/annotations_valid.json` (CPU, about a minute).
 
-- **Input:** for each clip, T-DEED's peak score for each of its 12 classes within ±1 s of the labeled action, on a log scale. A log scale keeps tiny scores (a tackle at 0.01 versus 0.001) informative.
-- **Model:** multinomial logistic regression with class-balanced weights: 12 numbers in, one score per GAR class out. Each coefficient says how much a T-DEED score pushes toward a GAR label ([coefficients.csv](coefficients.csv)).
-- **Data:** the same 436 labeled clips from 9 World Cup 2022 matches as gar_eval_v1, scored by `notebooks/tdeed_gar_analysis.ipynb` (part A).
-- **Evaluation:** leave-one-match-out. The model never sees the match it is scored on. Regularization is chosen inside each training fold (nested), so the headline number is not tuned on the clips it reports.
-- **Comparison:** T-DEED's top class (v1), and per-class thresholds (one score offset per class, also fit per fold).
+## Results on the 436 clips
 
-Reproduce with `python scripts/train_gar_relabeler.py --dump <gar_dump> --annotations ../sn-gar-2027/data/annotations_valid.json`. It runs in about a minute on a laptop CPU.
+| Method | Balanced accuracy | SHOT recall | GOAL recall |
+|---|---|---|---|
+| T-DEED top class (v1) | 37.6% | 0.74 | 0.00 |
+| Per-class thresholds | 44.3% | 0.66 | 0.57 |
+| **Goal rule (used in the app)** | **41.3%** | **0.72** | **0.39** |
+| Learned re-labeler (not used) | 59.7% | 0.62 | 0.74 |
 
-## Results
+**Goal rule:** if T-DEED reports SHOT and its own GOAL score reaches 0.03 within ±1 s, suggest GOAL ([`app/relabel.py`](../../app/relabel.py)). The cutoff trades how many goals are found against how many shots are wrongly called goals ([goal_rule_sweep.csv](goal_rule_sweep.csv)):
 
-| Method | Balanced accuracy | Accuracy |
-|---|---|---|
-| T-DEED top class (v1) | 37.6% | 43.1% |
-| Per-class thresholds | 44.3% | 47.3% |
-| **Re-labeler** | **59.7%** | **61.9%** |
+| GOAL score ≥ | Suggestions | Right | Wrong |
+|---|---|---|---|
+| 0.01 | 30 | 16 | 14 |
+| 0.02 | 15 | 10 | 5 |
+| **0.03** | **11** | **9** | **2** |
+| 0.05 | 5 | 5 | 0 |
 
-- The gain over v1 is 17–27 points (95% bootstrap interval), and every one of the 9 matches improves ([per_match.csv](per_match.csv)).
-- Thresholds alone help little, because T-DEED's scores for tackles and free kicks are rarely the highest even after shifting.
+The cutoff of 0.03 was picked from this table, to keep wrong suggestions rare. It finds 9 of the 23 goals.
 
-Recall per class ([comparison.csv](comparison.csv)):
+**Learned re-labeler:** a logistic regression on the log of all 12 peak scores, with regularization chosen inside each training fold. On these clips it scores much higher, and it also recovers free kicks (0.70) and tackles (0.52).
 
-| Class | v1 | Re-labeler |
-|---|---|---|
-| PASS | 0.86 | 0.52 |
-| HEADER | 0.50 | 0.40 |
-| HIGH PASS | 0.00 | 0.23 |
-| OUT | 0.76 | 0.82 |
-| CROSS | 0.30 | 0.68 |
-| THROW IN | 0.60 | 0.74 |
-| SHOT | 0.74 | 0.62 |
-| TACKLE | 0.00 | 0.52 |
-| FREE KICK | 0.00 | 0.70 |
-| GOAL | 0.00 | 0.74 |
+## The learned model failed on continuous footage
 
-The re-labeler trades some PASS and SHOT recall for four classes that v1 never got right. What it learned is readable from the coefficients:
+We then ran the app on a real 23-second stretch of England vs Wales (`gar_goal_demo_2`, built by `scripts/make_demo_videos.py`, with its GAR answer key). The video contains five passes, a tackle, a cross, a goal and an out.
 
-- **Goal:** T-DEED's GOAL score (low, but present) together with SHOT.
-- **Free kick:** FREE KICK and HIGH PASS scores, plus a TACKLE score nearby, which fits a foul followed by a set piece.
-- **Tackle:** a small TACKLE score together with HEADER and BALL PLAYER BLOCK scores, i.e. a contested ball.
+| Moment (answer key) | T-DEED | Learned re-labeler | Goal rule |
+|---|---|---|---|
+| 5 passes | PASS ✓ | FREE KICK ✗ (all five, 60–99% sure) | no suggestion ✓ |
+| Tackle | DRIVE ✗ | FREE KICK ✗ | no suggestion |
+| Cross | DRIVE ✗ | GOAL ✗ | no suggestion |
+| **Goal** | SHOT | **GOAL ✓** | **GOAL ✓** (GOAL score 0.16) |
+| Out | OUT ✓ | none ✓ | none ✓ |
 
-## In the app: a second opinion, not a replacement
+The learned model saw only 4.8 s clips padded with blank frames, and T-DEED's scores in continuous footage look different, so its decision boundaries no longer fit. The rule depends on one score that means the same thing in both settings (T-DEED's own belief that a goal happened), and it gave the one right suggestion with no wrong ones.
 
-The model was trained on class-balanced clips, while real matches are mostly passes. So the app keeps T-DEED's label and shows the re-labeler only as a **GAR suggestion** column, when the two disagree and the re-labeler is at least 60% sure. Clicking the event pre-fills the suggestion under *Relabel as*, so accepting it is one click.
+## What this means
 
-To check that threshold, [event_check.csv](event_check.csv) runs the pipeline the way the app does. The clip scores are laid end to end, T-DEED's event detection runs over them, and each detected event within 1 s of a labeled action gets that action as its true label. Each match is scored by a model trained on the others.
-
-| Detected events at a labeled action (150) | Right |
-|---|---|
-| T-DEED's label | 72% |
-| Re-labeler's label | 81% |
-
-| When they disagree and the suggestion is ≥ 60% sure (33 events) | Right |
-|---|---|
-| T-DEED's label | 18% |
-| GAR suggestion | 70% |
-
-Most wrong suggestions are GOAL on a shot or cross that did not score (11 of the 23 disagreeing GOAL suggestions before the 60% cutoff): the balanced training makes goals look more common than they are.
+- The app shows only the goal rule, as a **GAR suggestion** column; clicking the event pre-fills GOAL under *Relabel as*. T-DEED's label is never changed.
+- Free kicks and tackles stay unsolved. T-DEED's own FREE KICK and TACKLE scores almost never rise above 0.05 at those moments, so no simple rule can find them.
+- Lesson for the evaluation: a model fit on short padded clips can look strong and still fail on real footage. Anything that learns from T-DEED's scores should be trained and tested on continuous footage, for example clips stitched by `scripts/evaluate_gar_context.py` (`notebooks/tdeed_gar_context.ipynb`).
 
 ## Limits
 
-- 436 clips is small. The numbers move by a few points with the regularization choice; the leave-one-match-out design keeps them honest but not precise.
-- All clips are World Cup broadcasts. On other footage (amateur matches, other camera angles) T-DEED's scores shift, and the re-labeler would need new labeled examples.
-- The event check uses clips laid end to end, not true continuous match footage. The padding vs. context experiment (`notebooks/tdeed_gar_context.ipynb`) is still needed to confirm the numbers on stitched footage.
-- More training data would help most: scoring a few thousand GAR training clips on a Colab GPU with `notebooks/tdeed_gar_analysis.ipynb` and re-running this script would replace the 436 clips with a proper training set.
+- 23 goals in the 436 clips, so the goal-rule numbers are small counts.
+- The continuous-footage check is one 23-second video with one goal; it shows the failure clearly but does not measure the rule's precision.

@@ -85,20 +85,15 @@ def _views(scores, video: str, threshold: float, classes: list[str], store: dict
                     f"({names}). Check them in the preview before relying on them.")
     n_sug = int((df["GAR suggestion"] != "").sum())
     if n_sug:
-        summary += (f"\n\n💡 **GAR suggestion** offers a second opinion on {n_sug} events, from a small model "
-                    "trained on SoccerNet-GAR labels (e.g. a SHOT that looks like a GOAL). It is pre-filled under "
-                    "*Relabel as* when you click the event.")
+        summary += (f"\n\n💡 **GAR suggestion:** {n_sug} SHOT event(s) may be a **GOAL** (T-DEED's own goal "
+                    "score is raised there). Click the event: GOAL is pre-filled under *Relabel as*.")
     summary += "\n\n" + rv.progress_text(table)
     return table[TABLE_COLUMNS], bar, timeline, summary, str(json_path), str(csv_path)
 
 
 def _suggestions(scores, df: pd.DataFrame) -> list[str]:
-    """Second-opinion label from app/relabel.py, e.g. "GOAL 64%"; blank if it agrees or no model."""
-    sug = relabel.suggest(scores, df["seconds"].tolist(), tr.SAMPLED_FPS)
-    if not sug:
-        return [""] * len(df)
-    return ["" if lab == model_lab or p < relabel.MIN_PROB else f"{lab} {p:.0%}"
-            for (lab, p), model_lab in zip(sug, df["label"])]
+    """Second-opinion label from app/relabel.py: GOAL for shots T-DEED itself gives a goal score."""
+    return relabel.suggest(scores, df["label"].tolist(), df["seconds"].tolist(), tr.SAMPLED_FPS)
 
 
 def tag_match(upload, local_path, threshold, classes, progress=gr.Progress()):
@@ -150,7 +145,7 @@ def select_event(evt: gr.SelectData):
            "final": row["final label"] or row["label"]}
     who = "added by you" if row["label"] == rv.NO_MODEL_LABEL else f"model says **{row['label']}**"
     note = f"**{row['time']}** · {who}" + (f" · {row['review']}" if row["review"] else "")
-    suggestion = (row.get("GAR suggestion") or "").rsplit(" ", 1)[0]
+    suggestion = (row.get("GAR suggestion") or "").split(" (")[0]
     if suggestion and not row["review"]:
         note += f" · second opinion: **{suggestion}** (pre-filled under *Relabel as*)"
     default = suggestion if suggestion and not row["review"] else sel["final"]

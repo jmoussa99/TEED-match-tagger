@@ -1,8 +1,0 @@
-min_probability,events,suggestion_right,tdeed_right
-events at a labeled action,150,0.813,0.72
-0.0,41,0.585,0.244
-0.5,36,0.667,0.194
-0.6,33,0.697,0.182
-0.7,27,0.741,0.148
-0.8,22,0.727,0.136
-0.9,16,0.812,0.125
