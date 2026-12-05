@@ -6,7 +6,7 @@ The model predicts 12 classes: `PASS`, `DRIVE`, `HEADER`, `HIGH PASS`, `OUT`, `C
 
 ## Run on Google Colab (no install, free GPU)
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/jmoussa99/TEED-match-tagger/blob/cs496-evaluation-and-reliability/notebooks/tdeed_app_colab.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/jmoussa99/TEED-match-tagger/blob/cs496-final/notebooks/tdeed_app_colab.ipynb)
 
 Use this if your computer has no suitable GPU (on a MacBook Air, tagging can run out of memory and freeze the computer). You need only a Google account.
 
