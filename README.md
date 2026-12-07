@@ -1,117 +1,87 @@
 # Soccer match event tagger
 
-Tags ball actions across a full soccer match with [T-DEED](https://github.com/arturxe2/T-DEED), a ball action spotting model. The app uses the published `SoccerNetBall_challenge2` checkpoint, so it needs no training. It runs locally on Apple Silicon (MPS) or CPU, from a browser UI or the command line.
+A browser app that finds ball actions (passes, shots, crosses, throw-ins and more) in a soccer match video and lets you review and correct them. It uses the published [T-DEED](https://github.com/arturxe2/T-DEED) `SoccerNetBall_challenge2` checkpoint, so there is nothing to train.
 
-The model predicts 12 classes: `PASS`, `DRIVE`, `HEADER`, `HIGH PASS`, `OUT`, `CROSS`, `THROW IN`, `SHOT`, `BALL PLAYER BLOCK`, `PLAYER SUCCESSFUL TACKLE`, `FREE KICK`, `GOAL`. The UI's **GAR 10 classes** filter hides `DRIVE` and `BALL PLAYER BLOCK`. The remaining classes are the label set of the [SoccerNet 2027 Group Activity Recognition challenge](https://github.com/SoccerNet/sn-gar-2027), where this project started.
+## Open the app
 
-## Run on Google Colab (no install, free GPU)
+### Option 1: Google Colab (nothing to install, free GPU)
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/jmoussa99/TEED-match-tagger/blob/cs496-final/notebooks/tdeed_app_colab.ipynb)
-
-Use this if your computer has no suitable GPU (on a MacBook Air, tagging can run out of memory and freeze the computer). You need only a Google account.
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/jmoussa99/TEED-match-tagger/blob/main/notebooks/tdeed_app_colab.ipynb)
 
 1. Click the badge, then **Runtime → Change runtime type → T4 GPU**.
-2. **Runtime → Run all**. After 2–3 minutes the last cell prints `Running on public URL: https://xxxx.gradio.live`.
-3. Open that link in any browser, upload a match video, and click **Tag match**.
+2. **Runtime → Run all**.
+3. After 2–3 minutes the last cell prints `Running on public URL: https://xxxx.gradio.live`. Open that link.
 
-The link works while the Colab tab stays open. To open large videos by path instead of uploading, tick `USE_GOOGLE_DRIVE` in the notebook's first cell. [`scripts/launch_colab.py`](scripts/launch_colab.py) adapts the app to Colab at runtime (CUDA instead of MPS, no VideoToolbox, one 8 s window per batch to fit a T4).
+You need only a Google account. The link works while the Colab tab stays open.
 
-## Per-class reliability
+### Option 2: A Mac with Apple Silicon
 
-T-DEED was trained on English-league broadcasts. On other footage some classes are much weaker, so the UI shows a **reliability** column (high / medium / low / untested), warns when results include low-reliability classes, offers a **Reliable classes only** filter, and lists each class's measured recall under **How reliable is each class?** The values come from [`reports/gar_eval_v1/per_class.csv`](reports/gar_eval_v1/per_class.csv) via [`app/reliability.py`](app/reliability.py).
-
-Measured on 436 labeled SoccerNet-GAR clips (World Cup 2022 broadcasts):
-
-- **Reliable:** PASS, OUT, SHOT (recall 0.74–0.86); THROW IN and HEADER are medium (0.50–0.60).
-- **Not reliable:** tackles are not detected at all. Goals are reported as SHOT and free kicks as PASS, because the two datasets label those moments differently ([error analysis](reports/gar_error_analysis/README.md)).
-
-## GAR suggestion: goals
-
-T-DEED labels a scoring shot SHOT; SoccerNet-GAR labels it GOAL. When T-DEED reports a SHOT and its own GOAL score reaches 0.03 nearby, the UI suggests **GOAL** in a *GAR suggestion* column ([`app/relabel.py`](app/relabel.py)). On the 436 GAR clips this finds 9 of 23 goals, with 2 wrong suggestions. A learned re-labeler over all scores looked better on those clips but failed on continuous match footage, so it is not used ([reports/gar_relabel_v1](reports/gar_relabel_v1/README.md)).
-
-## Requirements
-
-- Python 3.12 and [uv](https://docs.astral.sh/uv/)
-- `ffmpeg` (`brew install ffmpeg`)
-- About 1 GB of disk space for the T-DEED clone, Python packages, and the 185 MB checkpoint
-
-## Setup
-
-From the repository root:
+You need Python 3.12, [uv](https://docs.astral.sh/uv/), `ffmpeg` (`brew install ffmpeg`) and about 1 GB of disk space. From the repository root:
 
 ```bash
-bash scripts/setup_tdeed.sh
+bash scripts/setup_tdeed.sh   # once: installs the packages and downloads the model
+.venv/bin/python app/ui.py    # opens the app at http://127.0.0.1:7860
 ```
 
-The script does the following:
+On a MacBook Air, tagging can run out of memory and freeze the computer. Use Colab instead.
 
-1. Creates `.venv` with Python 3.12, if it does not exist.
-2. Clones T-DEED into `private/T-DEED` at a pinned commit.
-3. Applies [`app/patches/tdeed_mps.patch`](app/patches/tdeed_mps.patch). The patch replaces T-DEED's hardcoded CUDA calls so the model runs on MPS or CPU.
-4. Installs [`requirements.txt`](requirements.txt). T-DEED's own `requirements.txt` is not used, because it pins Linux CUDA wheels.
-5. Downloads the checkpoint.
+## Test it
 
-You can run the script again safely. It skips steps that are already done.
+Use any broadcast-style soccer clip (the wide TV camera view). Start with 30 to 60 seconds: on a Mac, tagging can take several times the clip's length (2 to 10 times on a 16 GB M1 Pro). For longer videos, use Colab.
 
-## Run
+1. Upload the clip, or paste its path (faster for large files), and click **Tag match**.
+2. Click an event row to play a short preview. A red frame and *EVENT* flash at the tagged moment.
+3. Move **Minimum confidence** or change the classes. The table updates without running the model again.
+4. Look at the **GAR suggestion** column: it proposes GOAL for shots that may have scored.
+5. Review the selected event with **✓ Correct**, **✗ Not an event**, or *Relabel as* and **✎ Relabel**. Add an event the model missed with **+ Add**. **Export reviewed events** saves your decisions as CSV and JSON.
+6. Open **Full video** and click **Load full video** to watch the whole match. Clicking an event jumps the player to 2 s before it.
 
-### UI
+## What to expect
 
-```bash
-.venv/bin/python app/ui.py   # open http://127.0.0.1:7860
-```
+The app shows a **reliability** level for every class, measured on 436 labeled World Cup 2022 clips ([evaluation](reports/gar_eval_v1/README.md)):
 
-Paste a local path to the match file, or upload it. A path is faster for multi-GB files. Click **Tag match**.
+- **Reliable:** PASS, OUT and SHOT (recall 0.74–0.86). THROW IN and HEADER are medium (0.50–0.60).
+- **Not reliable:** tackles are not detected at all, and free kicks are reported as PASS ([error analysis](reports/gar_error_analysis/README.md)).
+- **Goals** are reported as SHOT. The GAR suggestion finds 9 of 23 goals on those clips with 2 wrong suggestions, and 3 of 3 on continuous demo videos ([goal rule](reports/gar_relabel_v1/README.md)).
 
-When tagging finishes, you can:
-
-- Filter events by confidence or class without re-running the model.
-- Click an event row to play a short preview around it (4, 6 or 8 s, optional ½× slow motion). The tagged moment flashes with a red frame and *EVENT*, and the label and time stay in the corner, so you can tell which action in a busy clip the model means.
-- Download the events as JSON or CSV.
-- See a **GAR suggestion** of GOAL on shots that T-DEED itself thinks may have scored. Clicking the event pre-fills GOAL under *Relabel as*.
-- **Review the tags** (*Review events*): click an event, then mark it **✓ Correct**, **✎ Change to this class**, or **✗ Not an event**. Add events the model missed with **+ Add missed event**, using the full video's current time. **Export reviewed events** writes `outputs/events/<video>_reviewed.{csv,json}` with each event's status and final class. Decisions survive threshold and class changes.
-- **Watch the whole match** (*Full video*): **Load full video** makes a 480p copy (a few minutes for a full match, then cached). Clicking an event jumps the player to 2 s before it.
+## For developers
 
 ### Command line
 
 ```bash
 .venv/bin/python app/tdeed_runner.py /path/to/match.mp4                    # whole match
 .venv/bin/python app/tdeed_runner.py match.mp4 --start 600 --duration 300  # a 5-minute excerpt
-.venv/bin/python app/tdeed_runner.py match.mp4 --threshold 0.5             # keep confident events only
+.venv/bin/python app/tdeed_runner.py match.mp4 --threshold 0.5             # confident events only
 ```
 
-Results are written to `outputs/events/<video>_events.{json,csv}`. Per-frame scores are cached in `outputs/tdeed_cache/`, so a second run on the same file is instant.
+Events are written to `outputs/events/<video>_events.{json,csv}`. Per-frame scores are cached in `outputs/tdeed_cache/`, so a second run on the same file is instant.
 
-## How it works
+### How it works
 
-1. ffmpeg decodes the video with VideoToolbox. It resamples the video to 12.5 fps and resizes it to 796×448. This matches T-DEED's training frames, which were extracted at 25 fps and sampled every second frame.
-2. The model scores frames in 100-frame clips (8 s), with 3/4 overlap between clips. Scores from overlapping clips are averaged.
-3. Each class goes through soft non-maximum suppression with a 12-frame window (about 1 s). Each event that remains gets a timestamp from the start of the video and a confidence score.
+1. ffmpeg resamples the video to 12.5 fps and resizes it to 796×448, which matches T-DEED's training frames.
+2. The model scores 100-frame clips (8 s) that overlap by 3/4, and averages the overlapping scores.
+3. Each class goes through soft non-maximum suppression (12-frame window, about 1 s). Every event that remains gets a timestamp and a confidence.
 
-The windows, padding, displacement-head aggregation, and soft-NMS reproduce T-DEED's `inference.py` and `util/eval.py`.
+This reproduces T-DEED's own `inference.py` and `util/eval.py`. The model predicts 12 classes; the **GAR 10 classes** button hides `DRIVE` and `BALL PLAYER BLOCK`, leaving the label set of the [SoccerNet 2027 Group Activity Recognition challenge](https://github.com/SoccerNet/sn-gar-2027).
 
-## Repository layout
+### Repository layout
 
 | Path | Contents |
 | --- | --- |
-| [`app/ui.py`](app/ui.py) | Gradio UI |
-| [`app/tdeed_runner.py`](app/tdeed_runner.py) | Model loading, inference pipeline, and command-line interface |
-| [`app/patches/tdeed_mps.patch`](app/patches/tdeed_mps.patch) | Makes T-DEED device-agnostic (MPS or CPU) |
-| [`app/reliability.py`](app/reliability.py) | Per-class reliability shown in the UI |
-| [`app/review.py`](app/review.py) | Review decisions (confirm, relabel, reject, add) and export |
-| [`app/relabel.py`](app/relabel.py) | GAR suggestion (goal rule) |
-| [`scripts/setup_tdeed.sh`](scripts/setup_tdeed.sh) | One-step setup |
-| [`scripts/launch_colab.py`](scripts/launch_colab.py), [`notebooks/tdeed_app_colab.ipynb`](notebooks/tdeed_app_colab.ipynb) | Run the UI on Google Colab with a public link |
-| [`scripts/evaluate_gar.py`](scripts/evaluate_gar.py), [`scripts/evaluate_gar_context.py`](scripts/evaluate_gar_context.py), [`scripts/dump_gar_scores.py`](scripts/dump_gar_scores.py), `notebooks/tdeed_gar_*.ipynb` | Evaluation on labeled SoccerNet-GAR clips (Colab) |
-| [`scripts/make_demo_videos.py`](scripts/make_demo_videos.py), [`notebooks/make_demo_videos.ipynb`](notebooks/make_demo_videos.ipynb) | Build short test videos around chosen GAR actions (e.g. goals) with an answer key (gated footage: keep private) |
-| [`scripts/evaluate_gar_relabel.py`](scripts/evaluate_gar_relabel.py) | Compare the goal rule, thresholds and a learned re-labeler from saved scores (CPU) |
+| [`app/ui.py`](app/ui.py) | The app (Gradio) |
+| [`app/tdeed_runner.py`](app/tdeed_runner.py) | Model loading, inference, command line |
+| [`app/reliability.py`](app/reliability.py), [`app/review.py`](app/review.py), [`app/relabel.py`](app/relabel.py) | Reliability levels, review and export, GOAL suggestion |
+| [`scripts/setup_tdeed.sh`](scripts/setup_tdeed.sh), [`app/patches/tdeed_mps.patch`](app/patches/tdeed_mps.patch) | Local setup; the patch lets T-DEED run on MPS or CPU |
+| [`notebooks/tdeed_app_colab.ipynb`](notebooks/tdeed_app_colab.ipynb), [`scripts/launch_colab.py`](scripts/launch_colab.py) | The app on Google Colab |
+| [`notebooks/make_demo_videos.ipynb`](notebooks/make_demo_videos.ipynb), [`scripts/make_demo_videos.py`](scripts/make_demo_videos.py) | Build short test videos with an answer key from SoccerNet-GAR (gated footage: keep it private) |
+| [`scripts/evaluate_gar*.py`](scripts/), [`scripts/dump_gar_scores.py`](scripts/dump_gar_scores.py), [`notebooks/experiments/`](notebooks/experiments/) | Evaluation on SoccerNet-GAR clips and full-match hardware tests |
 | [`reports/`](reports/) | Evaluation results and error analysis |
 | `private/`, `outputs/` | T-DEED clone and results (Git-ignored) |
 
 ## Notes
 
-- **Accuracy:** T-DEED was trained on SoccerNet broadcast footage (25 fps, 720p). Other camera styles or amateur footage may score lower. See [Per-class reliability](#per-class-reliability) for measured numbers on World Cup footage.
-- **Timestamps:** Times run from the start of the file. If one file holds both halves, the second half's times include the half-time break.
+- **Other footage:** T-DEED was trained on English-league broadcasts (25 fps, 720p). Other camera styles or amateur footage may score lower.
+- **Timestamps:** times run from the start of the file. If one file holds both halves, the second half's times include the half-time break.
 - **License:** T-DEED is GPL-3.0. It is kept as an external clone under `private/` and is not vendored into this repository.
 
 ## Citation
