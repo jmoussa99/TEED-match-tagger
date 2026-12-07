@@ -1,6 +1,6 @@
 # Why T-DEED fails on SoccerNet-GAR — error analysis
 
-Follow-up to `reports/gar_eval_v1` (balanced accuracy 37.6% on 436 GAR validation clips). Data: per-frame T-DEED scores and 7-frame strips (−1.5 s … +1.5 s around the action) for the same 436 clips, from `notebooks/tdeed_gar_analysis.ipynb` (part A). Recomputing the evaluation from the per-frame scores reproduces gar_eval_v1 exactly (37.6%, 100% identical predictions).
+Follow-up to `reports/gar_eval_v1` (balanced accuracy 37.6% on 436 GAR validation clips). Data: per-frame T-DEED scores and 7-frame strips (−1.5 s … +1.5 s around the action) for the same 436 clips, from `notebooks/experiments/tdeed_gar_analysis.ipynb` (part A). Recomputing the evaluation from the per-frame scores reproduces gar_eval_v1 exactly (37.6%, 100% identical predictions).
 
 ## 1. Most errors are not near misses
 

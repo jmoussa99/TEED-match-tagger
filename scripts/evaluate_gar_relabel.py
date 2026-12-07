@@ -1,6 +1,6 @@
 """Compare ways to turn T-DEED's labels into SoccerNet-GAR labels, from saved scores (CPU only).
 
-Input is the per-frame score dump from notebooks/tdeed_gar_analysis.ipynb (part A): scores.npz
+Input is the per-frame score dump from notebooks/experiments/tdeed_gar_analysis.ipynb (part A): scores.npz
 (one (60, 13) array per GAR clip) and labels.csv (id, label, action_offset_s), plus the GAR
 annotations for each clip's match id.
 

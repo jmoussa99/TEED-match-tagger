@@ -54,7 +54,7 @@ Three goals, three suggestions, no false ones, across 47 s of footage and 34 det
 
 - The app shows only the goal rule, as a **GAR suggestion** column; clicking the event pre-fills GOAL under *Relabel as*. T-DEED's label is never changed.
 - Free kicks and tackles stay unsolved. T-DEED's own FREE KICK and TACKLE scores almost never rise above 0.05 at those moments, so no simple rule can find them.
-- Lesson for the evaluation: a model fit on short padded clips can look strong and still fail on real footage. Anything that learns from T-DEED's scores should be trained and tested on continuous footage, for example clips stitched by `scripts/evaluate_gar_context.py` (`notebooks/tdeed_gar_context.ipynb`).
+- Lesson for the evaluation: a model fit on short padded clips can look strong and still fail on real footage. Anything that learns from T-DEED's scores should be trained and tested on continuous footage, for example clips stitched by `scripts/evaluate_gar_context.py` (`notebooks/experiments/tdeed_gar_context.ipynb`).
 
 ## Limits
 

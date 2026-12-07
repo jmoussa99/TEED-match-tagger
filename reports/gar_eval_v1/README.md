@@ -5,7 +5,7 @@
 ## Setup
 
 - **Data:** 436 labeled clips from the SoccerNet-GAR **validation** split (World Cup 2022 broadcast footage from PFF, 1280×720, 4.8 s each). Up to 50 random clips per class; all 23 goals and 13 high passes. T-DEED was trained on SoccerNet (English football league broadcasts), so there is no overlap.
-- **Run:** Google Colab, T4 GPU, `notebooks/tdeed_gar_eval.ipynb` → `scripts/evaluate_gar.py`, using the app's own scoring pipeline (`app/tdeed_runner.compute_scores`). 2.6 s per clip.
+- **Run:** Google Colab, T4 GPU, `notebooks/experiments/tdeed_gar_eval.ipynb` → `scripts/evaluate_gar.py`, using the app's own scoring pipeline (`app/tdeed_runner.compute_scores`). 2.6 s per clip.
 - **Decision rule:** each clip's labeled action is at 2.43 s. For each class we take T-DEED's highest score within ±1 s of that moment (same tolerance as SoccerNet's mAP@1) and predict the highest-scoring of the 10 GAR classes. T-DEED's two extra classes (DRIVE, BALL PLAYER BLOCK) are not allowed as predictions.
 
 ## Results
