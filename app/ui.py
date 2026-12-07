@@ -1,7 +1,7 @@
 """Gradio app: tag ball actions in a full match with T-DEED.
 
 Run from the repository root:
-    .venv/bin/python app/ui.py        # then open http://127.0.0.1:7860
+    .venv/bin/python app/ui.py        # opens http://127.0.0.1:7860 in your browser
 """
 
 from __future__ import annotations
@@ -364,5 +364,5 @@ def build() -> gr.Blocks:
 
 if __name__ == "__main__":
     build().queue(default_concurrency_limit=1).launch(
-        server_name="127.0.0.1", allowed_paths=[str(tr.REPO_ROOT / "outputs")],
+        server_name="127.0.0.1", inbrowser=True, allowed_paths=[str(tr.REPO_ROOT / "outputs")],
     )

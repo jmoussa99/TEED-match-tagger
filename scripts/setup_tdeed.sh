@@ -40,4 +40,4 @@ if [[ ! -s "$CKPT_DIR/checkpoint_best.pt" ]]; then
   .venv/bin/gdown "$CHECKPOINT_ID" -O "$CKPT_DIR/checkpoint_best.pt"
 fi
 ls -l "$CKPT_DIR/checkpoint_best.pt"
-echo "T-DEED ready. Run: $PYTHON_BIN app/ui.py"
+echo "Setup done. Start the app: $PYTHON_BIN app/ui.py"
