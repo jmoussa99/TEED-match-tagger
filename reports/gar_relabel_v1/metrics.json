@@ -1,0 +1,18 @@
+{
+  "clips": 436,
+  "matches": 9,
+  "evaluation": "leave-one-match-out",
+  "balanced_accuracy": {
+    "T-DEED top class (v1)": 0.376,
+    "per-class thresholds": 0.4425,
+    "goal rule (app, GOAL score >= 0.03)": 0.4131,
+    "learned re-labeler (not used)": 0.597
+  },
+  "goal_rule": {
+    "goal_score_min": 0.03,
+    "suggestions": 11.0,
+    "right": 9.0,
+    "wrong": 2.0,
+    "goals_total": 23.0
+  }
+}
